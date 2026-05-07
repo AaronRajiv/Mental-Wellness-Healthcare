@@ -2,19 +2,18 @@ const express = require('express');
 const mongoose = require('mongoose');
 const cors = require('cors');
 const dotenv = require('dotenv');
+const path = require('path');
+const config = require('./config/config');
+
+// Load environment variables from .env file
+dotenv.config({ path: path.join(__dirname, '.env') });
+
 const http = require('http');
 const { Server } = require('socket.io');
-const jwt = require('jsonwebtoken');
-const config = require('./config/config');
-const ChatMessage = require('./models/ChatMessage');
-const User = require('./models/User');
-const Therapist = require('./models/Therapist');
-
-// Load environment variables
-dotenv.config();
 
 // Create Express app
 const app = express();
+const server = http.createServer(app);
 
 // Middleware
 app.use(cors());
@@ -30,8 +29,6 @@ app.use((req, res, next) => {
 mongoose.connect(config.MONGODB_URI)
   .then(() => {
     console.log('Connected to MongoDB');
-    // Verify Therapist model
-    console.log('Therapist model loaded:', !!Therapist);
   })
   .catch((err) => {
     console.error('MongoDB connection error:', err);
@@ -41,11 +38,11 @@ mongoose.connect(config.MONGODB_URI)
 // Routes
 console.log('Loading routes...');
 app.use('/api/auth', require('./routes/auth'));
+app.use('/api/admin', require('./routes/admin'));
+app.use('/api/users', require('./routes/users'));
+app.use('/api/therapists', require('./routes/therapists'));
 app.use('/api/appointments', require('./routes/appointments'));
 app.use('/api/chatbot', require('./routes/chatbot'));
-app.use('/api/therapists', require('./routes/therapists'));
-app.use('/api/users', require('./routes/users'));
-app.use('/api/admin', require('./routes/admin'));
 app.use('/api/chat', require('./routes/chat'));
 console.log('Routes loaded');
 
@@ -55,9 +52,7 @@ app.use((err, req, res, next) => {
   res.status(500).json({ error: 'Something went wrong!' });
 });
 
-// Start server with socket.io
-const PORT = config.PORT;
-const server = http.createServer(app);
+// Socket.io Setup
 const io = new Server(server, {
   cors: {
     origin: '*',
@@ -65,61 +60,67 @@ const io = new Server(server, {
   }
 });
 
-// Socket.io authentication and events
-io.use(async (socket, next) => {
-  const token = socket.handshake.auth?.token;
-  if (!token) return next(new Error('No token'));
+const jwt = require('jsonwebtoken');
+const Message = require('./models/Message');
+
+io.use((socket, next) => {
+  const token = socket.handshake.auth.token;
+  if (!token) return next(new Error('Authentication error'));
+
   try {
-    const decoded = jwt.verify(token, config.JWT_SECRET);
-    if (decoded.role === 'therapist') {
-      const therapist = await Therapist.findById(decoded.userId);
-      if (!therapist) return next(new Error('Therapist not found'));
-      socket.user = { id: therapist._id.toString(), role: 'therapist', name: therapist.name };
-    } else {
-      const user = await User.findById(decoded.userId);
-      if (!user) return next(new Error('User not found'));
-      socket.user = { id: user._id.toString(), role: user.role, name: user.name };
-    }
+    const decoded = jwt.verify(token, process.env.JWT_SECRET || 'your-secret-key');
+    socket.user = decoded; // { userId, role }
     next();
   } catch (err) {
-    console.error('Socket authentication error:', err.message);
-    next(new Error('Invalid token'));
+    next(new Error('Authentication error'));
   }
 });
 
 io.on('connection', (socket) => {
-  console.log('User connected:', socket.user.id);
+  console.log('User connected to socket:', socket.user.userId);
   
-  // Join a room for this user/therapist
-  socket.join(`${socket.user.role}:${socket.user.id}`);
+  // Join a room specifically for this user's ID
+  socket.join(socket.user.userId);
 
   socket.on('send_message', async (data) => {
-    const { receiverId, receiverRole, message } = data;
-    if (!receiverId || !receiverRole || !message) return;
     try {
-      // Save message to DB
-      const chatMessage = new ChatMessage({
-        sender: { id: socket.user.id, role: socket.user.role },
-        receiver: { id: receiverId, role: receiverRole },
+      const { receiverId, receiverRole, message } = data;
+      const senderId = socket.user.userId;
+      const senderRole = socket.user.role;
+
+      // Save to database
+      const newMessage = await Message.create({
+        senderId,
+        senderRole,
+        receiverId,
+        receiverRole,
         message
       });
-      await chatMessage.save();
-      console.log('Chat message saved:', chatMessage);
-      // Emit to receiver (if online)
-      io.to(`${receiverRole}:${receiverId}`).emit('receive_message', chatMessage);
-      // Emit to sender (for instant UI update)
-      socket.emit('receive_message', chatMessage);
+
+      const formattedMessage = {
+        sender: { id: senderId, role: senderRole },
+        receiver: { id: receiverId, role: receiverRole },
+        message: newMessage.message,
+        timestamp: newMessage.timestamp
+      };
+
+      // Emit back to sender
+      socket.emit('receive_message', formattedMessage);
+      
+      // Emit to receiver's room
+      socket.to(receiverId).emit('receive_message', formattedMessage);
     } catch (err) {
-      console.error('Error saving chat message:', err);
-      socket.emit('error', { message: 'Failed to save message.' });
+      console.error('Socket send_message error:', err);
     }
   });
 
   socket.on('disconnect', () => {
-    console.log('User disconnected:', socket.user.id);
+    console.log('User disconnected from socket:', socket.user.userId);
   });
 });
 
+// Start server
+const PORT = config.PORT;
 server.listen(PORT, () => {
   console.log(`Server is running on port ${PORT}`);
-}); 
+});

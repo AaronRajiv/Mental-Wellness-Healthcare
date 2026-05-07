@@ -1,9 +1,9 @@
 import React, { useState, useEffect } from 'react';
 import axios from 'axios';
 import { useAuth } from '../context/AuthContext';
-import { FaUserCircle, FaSave } from 'react-icons/fa';
+import { FaSave, FaUserCircle } from 'react-icons/fa';
 
-const API_URL = process.env.REACT_APP_API_URL || 'http://localhost:5000/api';
+const API_URL = process.env.REACT_APP_API_URL || 'http://localhost:5001/api';
 
 const Profile = () => {
   const { user } = useAuth();
@@ -57,49 +57,56 @@ const Profile = () => {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-blue-100 via-purple-100 to-pink-100 flex items-center justify-center animate-fade-in-up">
-      <form onSubmit={handleSubmit} className="bg-white/80 backdrop-blur-lg p-10 rounded-2xl shadow-2xl w-full max-w-md border border-blue-100 animate-fade-in-up delay-200">
-        <div className="flex flex-col items-center mb-6">
-          <FaUserCircle className="text-6xl text-blue-400 mb-2" />
-          <h2 className="text-2xl font-extrabold text-blue-700">Update Profile</h2>
+    <div className="page-shell">
+      <div className="page-container">
+        <div className="mx-auto max-w-4xl">
+          <form onSubmit={handleSubmit} className="glass-panel fade-in grid gap-8 p-6 sm:p-8 lg:grid-cols-[0.8fr_1.2fr]">
+            <section className="space-y-4">
+              <span className="eyebrow">Profile settings</span>
+              <div className="flex h-20 w-20 items-center justify-center rounded-[28px] bg-[linear-gradient(145deg,#1f6f78_0%,#153243_100%)] text-3xl text-white shadow-lg">
+                <FaUserCircle />
+              </div>
+              <h1 className="section-title">Update your account</h1>
+              <p className="text-sm leading-7 muted-copy">
+                Keep your contact information current so therapists and appointments stay aligned with your account.
+              </p>
+              <div className="soft-panel">
+                <div className="text-sm subtle-copy">Current account</div>
+                <div className="mt-2 text-lg font-semibold text-slate-900">{user?.name}</div>
+                <div className="mt-1 break-words text-sm muted-copy">{user?.email}</div>
+              </div>
+            </section>
+
+            <section className="space-y-5">
+              {success && <div className="rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-semibold text-emerald-700">{success}</div>}
+              {error && <div className="rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-semibold text-red-700">{error}</div>}
+              <div>
+                <label className="mb-2 block text-sm font-semibold text-slate-700">Name</label>
+                <input type="text" name="name" value={form.name} onChange={handleChange} className="input-field" required />
+              </div>
+              <div>
+                <label className="mb-2 block text-sm font-semibold text-slate-700">Email</label>
+                <input type="email" name="email" value={form.email} onChange={handleChange} className="input-field" required />
+              </div>
+              <div>
+                <label className="mb-2 block text-sm font-semibold text-slate-700">
+                  Password <span className="font-normal text-slate-400">(leave blank to keep current)</span>
+                </label>
+                <input type="password" name="password" value={form.password} onChange={handleChange} className="input-field" />
+              </div>
+              <div>
+                <label className="mb-2 block text-sm font-semibold text-slate-700">
+                  Profile picture <span className="font-normal text-slate-400">(optional)</span>
+                </label>
+                <input type="file" name="profilePicture" accept="image/*" onChange={handleChange} className="input-field file:mr-4 file:rounded-full file:border-0 file:bg-slate-900 file:px-4 file:py-2 file:text-sm file:font-semibold file:text-white" />
+              </div>
+              <button type="submit" className="btn-primary w-full sm:w-auto" disabled={loading}>
+                <FaSave className="mr-2" /> {loading ? 'Updating...' : 'Update profile'}
+              </button>
+            </section>
+          </form>
         </div>
-        {success && <div className="text-green-600 mb-2 font-bold animate-fade-in-up delay-300">{success}</div>}
-        {error && <div className="text-red-600 mb-2 font-bold animate-fade-in-up delay-300">{error}</div>}
-        <div className="mb-4">
-          <label className="block mb-1 font-semibold text-gray-700">Name</label>
-          <input type="text" name="name" value={form.name} onChange={handleChange} className="w-full border border-gray-300 rounded-lg p-3 shadow focus:outline-none focus:ring-2 focus:ring-blue-400 transition-all" required />
-        </div>
-        <div className="mb-4">
-          <label className="block mb-1 font-semibold text-gray-700">Email</label>
-          <input type="email" name="email" value={form.email} onChange={handleChange} className="w-full border border-gray-300 rounded-lg p-3 shadow focus:outline-none focus:ring-2 focus:ring-blue-400 transition-all" required />
-        </div>
-        <div className="mb-4">
-          <label className="block mb-1 font-semibold text-gray-700">Password <span className="text-gray-400 font-normal">(leave blank to keep current)</span></label>
-          <input type="password" name="password" value={form.password} onChange={handleChange} className="w-full border border-gray-300 rounded-lg p-3 shadow focus:outline-none focus:ring-2 focus:ring-blue-400 transition-all" />
-        </div>
-        <div className="mb-6">
-          <label className="block mb-1 font-semibold text-gray-700">Profile Picture <span className="text-gray-400 font-normal">(optional)</span></label>
-          <input type="file" name="profilePicture" accept="image/*" onChange={handleChange} className="w-full" />
-        </div>
-        <button type="submit" className="w-full flex justify-center items-center gap-2 bg-gradient-to-r from-blue-500 via-indigo-500 to-purple-500 text-white py-3 rounded-xl font-bold shadow-md hover:from-blue-600 hover:to-purple-600 focus:outline-none focus:ring-2 focus:ring-blue-400 transition-all duration-200" disabled={loading}>
-          <FaSave className="inline-block mr-2" /> {loading ? 'Updating...' : 'Update Profile'}
-        </button>
-        <style>{`
-          .animate-fade-in-up {
-            opacity: 0;
-            transform: translateY(40px);
-            animation: fadeInUp 1s forwards;
-          }
-          .animate-fade-in-up.delay-200 { animation-delay: 0.2s; }
-          .animate-fade-in-up.delay-300 { animation-delay: 0.3s; }
-          @keyframes fadeInUp {
-            to {
-              opacity: 1;
-              transform: none;
-            }
-          }
-        `}</style>
-      </form>
+      </div>
     </div>
   );
 };

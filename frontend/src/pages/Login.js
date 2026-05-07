@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
-import { FaSignInAlt } from 'react-icons/fa';
+import { FaLock, FaSignInAlt, FaArrowRight } from 'react-icons/fa';
 
 const Login = () => {
   const [email, setEmail] = useState('');
@@ -12,107 +12,127 @@ const Login = () => {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    try {
-      await login(email, password);
+    setError('');
+
+    const result = await login(email, password);
+    if (result.success) {
       navigate('/dashboard');
-    } catch (err) {
-      setError(err.response?.data?.error || 'Login failed');
+    } else {
+      setError(result.error);
     }
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-blue-100 via-purple-100 to-pink-100 flex flex-col justify-center py-12 sm:px-6 lg:px-8 animate-fade-in-up">
-      <div className="sm:mx-auto sm:w-full sm:max-w-md">
-        <div className="flex flex-col items-center">
-          <FaSignInAlt className="text-5xl text-blue-500 mb-2 animate-fade-in-up delay-100" />
-          <h2 className="mt-2 text-center text-3xl font-extrabold text-gray-900 animate-fade-in-up delay-200">
-            Sign in to your account
-          </h2>
-        </div>
-      </div>
-      <div className="mt-8 sm:mx-auto sm:w-full sm:max-w-md">
-        <div className="bg-white/80 backdrop-blur-lg py-10 px-8 shadow-2xl rounded-2xl sm:px-10 border border-blue-100 animate-fade-in-up delay-300">
-          {error && (
-            <div className="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded relative mb-4 animate-fade-in-up delay-400">
-              {error}
-            </div>
-          )}
-          <form className="space-y-6" onSubmit={handleSubmit}>
-            <div>
-              <label htmlFor="email" className="block text-sm font-medium text-gray-700">
-                Email address
-              </label>
-              <div className="mt-1">
-                <input
-                  id="email"
-                  name="email"
-                  type="email"
-                  autoComplete="email"
-                  required
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  className="appearance-none block w-full px-4 py-3 border border-gray-300 rounded-lg shadow-sm placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-400 focus:border-blue-400 transition-all"
-                />
+    <div className="page-shell bg-[var(--bg)]">
+      <div className="page-container h-full flex items-center pt-16 sm:pt-24 lg:pt-32">
+        <div className="grid w-full grid-cols-1 gap-16 lg:grid-cols-2 lg:gap-8 items-center">
+          
+          {/* Left Column */}
+          <div className="flex flex-col fade-in">
+            <span className="eyebrow mb-6">Welcome Back</span>
+            <h1 className="section-title mb-6">
+              Sign in to continue your care journey.
+            </h1>
+            <p className="subtle-copy mb-12 text-lg max-w-lg">
+              Access your dashboard, appointments, therapist connections, and support tools from one polished space.
+            </p>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
+              <div className="soft-panel flex flex-col items-start fade-in fade-in-delay-1">
+                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#e6f4f1] text-[#2c8c7f] mb-4">
+                  <FaLock className="h-4 w-4" />
+                </div>
+                <h3 className="font-bold text-slate-900 mb-2">Protected access</h3>
+                <p className="text-sm subtle-copy leading-relaxed">
+                  Your session stays gated behind secure authentication and role-based access.
+                </p>
+              </div>
+
+              <div className="soft-panel flex flex-col items-start fade-in fade-in-delay-2">
+                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#fff0e6] text-[#e87a41] mb-4">
+                  <FaSignInAlt className="h-4 w-4" />
+                </div>
+                <h3 className="font-bold text-slate-900 mb-2">Quick return</h3>
+                <p className="text-sm subtle-copy leading-relaxed">
+                  Pick up where you left off with appointments, support chat, and profile tools.
+                </p>
               </div>
             </div>
-            <div>
-              <label htmlFor="password" className="block text-sm font-medium text-gray-700">
-                Password
-              </label>
-              <div className="mt-1">
-                <input
-                  id="password"
-                  name="password"
-                  type="password"
-                  autoComplete="current-password"
-                  required
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  className="appearance-none block w-full px-4 py-3 border border-gray-300 rounded-lg shadow-sm placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-400 focus:border-blue-400 transition-all"
-                />
+          </div>
+
+          {/* Right Column */}
+          <div className="relative fade-in fade-in-delay-3">
+            <div className="editorial-panel max-w-lg mx-auto w-full relative z-10 bg-[var(--paper)]">
+              <div className="mb-8">
+                <span className="eyebrow mb-4">Account Access</span>
+                <h2 className="section-title text-[2.5rem] mb-2">Sign in</h2>
+                <p className="text-sm subtle-copy">
+                  Use the account you created to open your wellness dashboard.
+                </p>
               </div>
-            </div>
-            <div>
-              <button
-                type="submit"
-                className="w-full flex justify-center items-center gap-2 py-3 px-4 border border-transparent rounded-lg shadow-md text-base font-bold text-white bg-gradient-to-r from-blue-500 via-indigo-500 to-purple-500 hover:from-blue-600 hover:to-purple-600 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-400 transition-all duration-200 animate-fade-in-up delay-500"
-              >
-                <FaSignInAlt className="inline-block mr-2" /> Sign in
-              </button>
-            </div>
-          </form>
-          <div className="mt-6">
-            <div className="relative flex justify-center text-sm">
-              <span className="px-2 bg-white/80 text-gray-500 rounded-lg">
-                Don't have an account?{' '}
-                <Link to="/register" className="font-bold text-blue-600 hover:text-purple-500 transition-colors">
-                  Register here
-                </Link>
-              </span>
+
+              {error && (
+                <div className="mb-6 rounded-[16px] bg-red-50 px-4 py-3 text-sm text-red-600 border border-red-100">
+                  {error}
+                </div>
+              )}
+
+              <form className="space-y-5" onSubmit={handleSubmit}>
+                <div>
+                  <label htmlFor="email" className="mb-2 block text-sm font-bold text-slate-700">
+                    Email address
+                  </label>
+                  <input
+                    id="email"
+                    name="email"
+                    type="email"
+                    autoComplete="email"
+                    required
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    className="input-field"
+                    placeholder="you@example.com"
+                  />
+                </div>
+
+                <div>
+                  <label htmlFor="password" className="mb-2 block text-sm font-bold text-slate-700">
+                    Password
+                  </label>
+                  <input
+                    id="password"
+                    name="password"
+                    type="password"
+                    autoComplete="current-password"
+                    required
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    className="input-field"
+                    placeholder="Enter your password"
+                  />
+                </div>
+
+                <div className="pt-2">
+                  <button type="submit" className="btn-primary w-full group">
+                    Sign in <FaArrowRight className="ml-2 transition-transform group-hover:translate-x-1" />
+                  </button>
+                </div>
+              </form>
+
+              <div className="mt-8 pt-6 dash-divider">
+                <p className="text-sm text-center text-slate-500">
+                  Don't have an account?{' '}
+                  <Link to="/register" className="font-bold text-[var(--forest)] hover:text-[var(--forest-deep)]">
+                    Create one here
+                  </Link>
+                </p>
+              </div>
             </div>
           </div>
         </div>
       </div>
-      <style>{`
-        .animate-fade-in-up {
-          opacity: 0;
-          transform: translateY(40px);
-          animation: fadeInUp 1s forwards;
-        }
-        .animate-fade-in-up.delay-100 { animation-delay: 0.1s; }
-        .animate-fade-in-up.delay-200 { animation-delay: 0.2s; }
-        .animate-fade-in-up.delay-300 { animation-delay: 0.3s; }
-        .animate-fade-in-up.delay-400 { animation-delay: 0.4s; }
-        .animate-fade-in-up.delay-500 { animation-delay: 0.5s; }
-        @keyframes fadeInUp {
-          to {
-            opacity: 1;
-            transform: none;
-          }
-        }
-      `}</style>
     </div>
   );
 };
 
-export default Login; 
+export default Login;

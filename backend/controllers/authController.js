@@ -21,9 +21,10 @@ exports.register = async (req, res) => {
     }
 
     const { name, email, password, role } = req.body;
+    const normalizedEmail = email.trim().toLowerCase();
 
     // Check if user already exists
-    let user = await User.findOne({ email });
+    let user = await User.findOne({ email: normalizedEmail });
     if (user) {
       return res.status(400).json({ 
         error: 'User already exists with this email' 
@@ -33,7 +34,7 @@ exports.register = async (req, res) => {
     // Create new user
     user = new User({
       name,
-      email,
+      email: normalizedEmail,
       password, // Will be hashed by the pre-save middleware
       role: role || 'user'
     });
@@ -123,4 +124,4 @@ exports.getCurrentUser = async (req, res) => {
       details: error.message 
     });
   }
-}; 
+};

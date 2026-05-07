@@ -2,43 +2,37 @@ const mongoose = require('mongoose');
 const User = require('../models/User');
 const config = require('../config/config');
 
-const ADMIN_NAME = 'Admin';
-const ADMIN_EMAIL = 'admin@gmail.com';
-const ADMIN_PASSWORD = '123456';
+const adminData = {
+  name: 'Super Admin',
+  email: 'admin@gmail.com',
+  password: '123456',
+  role: 'admin'
+};
 
-async function createOrUpdateAdmin() {
+async function createAdmin() {
   try {
     await mongoose.connect(config.MONGODB_URI);
     console.log('Connected to MongoDB');
-    
-    let admin = await User.findOne({ email: ADMIN_EMAIL });
-    
+
+    let admin = await User.findOne({ email: adminData.email });
     if (admin) {
-      admin.name = ADMIN_NAME;
-      admin.password = ADMIN_PASSWORD; // Will be hashed by pre-save middleware
+      admin.name = adminData.name;
+      admin.password = adminData.password;
       admin.role = 'admin';
       await admin.save();
-      console.log('Admin user updated:', ADMIN_EMAIL);
+      console.log('Admin user updated');
     } else {
-      admin = new User({ 
-        name: ADMIN_NAME, 
-        email: ADMIN_EMAIL, 
-        password: ADMIN_PASSWORD, 
-        role: 'admin' 
-      });
+      admin = new User(adminData);
       await admin.save();
-      console.log('Admin user created:', ADMIN_EMAIL);
+      console.log('Admin user created');
     }
-    
-    console.log('Admin credentials:');
-    console.log('Email:', ADMIN_EMAIL);
-    console.log('Password:', ADMIN_PASSWORD);
-    
-    process.exit(0);
-  } catch (error) {
-    console.error('Error creating admin:', error);
+
+    await mongoose.disconnect();
+    console.log('Disconnected from MongoDB');
+  } catch (err) {
+    console.error('Create admin error:', err);
     process.exit(1);
   }
 }
 
-createOrUpdateAdmin(); 
+createAdmin();

@@ -1,17 +1,22 @@
 import React, { useState, useEffect } from 'react';
 import axios from 'axios';
-import { FaUserMd, FaStar, FaCalendarPlus, FaEnvelope, FaTimes } from 'react-icons/fa';
+import { useNavigate } from 'react-router-dom';
+import { FaCalendarPlus, FaEnvelope, FaSearch, FaStar, FaTimes, FaUserMd } from 'react-icons/fa';
 
-const API_URL = process.env.REACT_APP_API_URL || 'http://localhost:5000/api';
+const API_URL = process.env.REACT_APP_API_URL || 'http://localhost:5001/api';
 
 const TherapistList = () => {
   const [therapists, setTherapists] = useState([]);
   const [loading, setLoading] = useState(true);
+  const navigate = useNavigate();
   const [error, setError] = useState(null);
   const [search, setSearch] = useState('');
   const [showModal, setShowModal] = useState(false);
   const [selectedTherapist, setSelectedTherapist] = useState(null);
-  const [booking, setBooking] = useState({ date: '', startTime: '', sessionType: 'video', notes: '' });
+  const [slots, setSlots] = useState([]);
+  const [slotsLoading, setSlotsLoading] = useState(false);
+  const [selectedSlot, setSelectedSlot] = useState(null);
+  const [booking, setBooking] = useState({ sessionType: 'video', notes: '' });
   const [bookingStatus, setBookingStatus] = useState(null);
 
   useEffect(() => {
@@ -35,17 +40,32 @@ const TherapistList = () => {
     setSearch(e.target.value);
   };
 
-  const openBookingModal = (therapist) => {
+  const openBookingModal = async (therapist) => {
     setSelectedTherapist(therapist);
-    setBooking({ date: '', startTime: '', sessionType: 'video', notes: '' });
+    setBooking({ sessionType: 'video', notes: '' });
+    setSelectedSlot(null);
     setBookingStatus(null);
     setShowModal(true);
+
+    // Fetch all slots so booked times are visible to every user.
+    setSlotsLoading(true);
+    try {
+      const response = await axios.get(`${API_URL}/appointments/slots/${therapist._id}`);
+      setSlots(response.data);
+    } catch (err) {
+      console.error('Error fetching slots:', err);
+      setBookingStatus({ success: false, message: 'Failed to load therapist slots.' });
+    } finally {
+      setSlotsLoading(false);
+    }
   };
 
   const closeBookingModal = () => {
     setShowModal(false);
     setSelectedTherapist(null);
     setBookingStatus(null);
+    setSelectedSlot(null);
+    setSlots([]);
   };
 
   const handleBookingChange = (e) => {
@@ -55,17 +75,18 @@ const TherapistList = () => {
 
   const handleBookingSubmit = async (e) => {
     e.preventDefault();
+    if (!selectedSlot) {
+      setBookingStatus({ success: false, message: 'Please select a time slot.' });
+      return;
+    }
     setBookingStatus(null);
     try {
       const token = localStorage.getItem('token');
-      const date = booking.date;
-      const time = booking.startTime;
-      const startDateTime = new Date(`${date}T${time}:00+05:30`).toISOString();
-      const res = await axios.post(
+      const response = await axios.post(
         `${API_URL}/appointments`,
         {
           therapistId: selectedTherapist._id,
-          startDateTime,
+          slotId: selectedSlot._id,
           sessionType: booking.sessionType,
           notes: booking.notes
         },
@@ -76,127 +97,193 @@ const TherapistList = () => {
         }
       );
       setBookingStatus({ success: true, message: 'Appointment booked successfully!' });
-      setBooking({ date: '', startTime: '', sessionType: 'video', notes: '' });
+      setSlots((prevSlots) =>
+        prevSlots.map((slot) =>
+          slot._id === selectedSlot._id
+            ? { ...slot, isBooked: true, appointmentId: response.data.appointment._id }
+            : slot
+        )
+      );
+      setBooking({ sessionType: 'video', notes: '' });
+      setSelectedSlot(null);
     } catch (err) {
-      setBookingStatus({ success: false, message: err.response?.data?.message || 'Failed to book appointment.' });
+      setBookingStatus({ success: false, message: err.response?.data?.error || 'Failed to book appointment. This slot may have been taken.' });
     }
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-blue-100 via-purple-100 to-pink-100 py-6 animate-fade-in-up">
-      <div className="container mx-auto px-4">
-        <h1 className="text-3xl font-extrabold mb-8 text-gray-800 drop-shadow-lg animate-fade-in-up delay-100">Find a Therapist</h1>
-        <div className="bg-white/80 backdrop-blur-lg rounded-2xl shadow-xl p-6 mb-6 flex flex-col md:flex-row items-center gap-4 border border-blue-100 animate-fade-in-up delay-200">
-          <input
-            type="text"
-            value={search}
-            onChange={handleSearchChange}
-            placeholder="Search by name or specialization..."
-            className="w-full md:w-1/2 border border-gray-300 rounded-xl p-3 shadow focus:outline-none focus:ring-2 focus:ring-blue-400 transition-all text-lg"
-          />
-        </div>
+    <div className="page-shell">
+      <div className="page-container space-y-6">
+        <section className="glass-panel fade-in px-6 py-8 sm:px-8">
+          <div className="grid gap-6 lg:grid-cols-[1.1fr_0.9fr] lg:items-end">
+            <div className="space-y-4">
+              <span className="eyebrow">Therapist directory</span>
+              <h1 className="hero-title text-4xl sm:text-5xl">Find a therapist who fits your needs.</h1>
+              <p className="max-w-2xl text-base leading-7 muted-copy">
+                Search by name or specialization and book a session through a cleaner, more professional browsing experience.
+              </p>
+            </div>
+            <div className="soft-panel">
+              <label className="mb-2 block text-sm font-semibold text-slate-700">Search therapists</label>
+              <div className="relative">
+                <FaSearch className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-slate-400" />
+                <input
+                  type="text"
+                  value={search}
+                  onChange={handleSearchChange}
+                  placeholder="Search by name or specialization"
+                  className="input-field pl-11"
+                />
+              </div>
+            </div>
+          </div>
+        </section>
+
         {error && (
-          <div className="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded mb-4 animate-fade-in-up delay-300">
+          <div className="rounded-[24px] border border-red-200 bg-red-50 px-5 py-4 text-sm font-medium text-red-700">
             {error}
           </div>
         )}
-        <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-8 animate-fade-in-up delay-300">
+
+        <section className="grid gap-6 md:grid-cols-2 xl:grid-cols-3">
           {therapists.map((therapist) => (
             <div
               key={therapist._id}
-              className="bg-white/80 backdrop-blur-lg rounded-2xl shadow-xl overflow-hidden flex flex-col justify-between border border-purple-100 hover:scale-105 hover:shadow-2xl transition-all duration-200 animate-fade-in-up delay-400"
+              className="card-panel fade-in fade-in-delay-2 flex flex-col justify-between"
             >
-              <div className="p-6 flex-1 flex flex-col">
-                <div className="flex items-center mb-4">
-                  <div className="w-16 h-16 bg-gradient-to-br from-blue-400 via-purple-400 to-pink-400 rounded-full mr-4 flex items-center justify-center text-3xl font-extrabold text-white shadow-lg">
+              <div className="flex-1">
+                <div className="mb-5 flex items-center gap-4">
+                  <div className="flex h-16 w-16 items-center justify-center rounded-[22px] bg-[linear-gradient(145deg,#1f6f78_0%,#153243_100%)] text-2xl text-white shadow-lg">
                     <FaUserMd />
                   </div>
                   <div>
-                    <h3 className="text-xl font-bold text-blue-700">{therapist.name}</h3>
-                    <p className="text-gray-600 text-sm">{Array.isArray(therapist.specialization) ? therapist.specialization.join(', ') : therapist.specialization}</p>
+                    <h3 className="text-xl font-semibold text-slate-900">{therapist.name}</h3>
+                    <p className="mt-1 text-sm muted-copy">
+                      {Array.isArray(therapist.specialization) ? therapist.specialization.join(', ') : therapist.specialization || 'General support'}
+                    </p>
                   </div>
                 </div>
-                <p className="text-gray-600 mb-4 flex-1">{therapist.bio}</p>
-                <div className="flex items-center justify-between mt-auto">
-                  <div>
-                    <p className="text-sm text-gray-500 flex items-center gap-1"><FaCalendarPlus className="text-blue-400" /> Experience: {therapist.experience} years</p>
-                    <p className="text-sm text-gray-500 flex items-center gap-1"><FaStar className="text-yellow-400" /> Rating: {therapist.rating || 'N/A'} / 5</p>
+                <p className="mb-5 text-sm leading-7 muted-copy">{therapist.bio || 'Professional therapist profile with availability for care and follow-up sessions.'}</p>
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <div className="soft-panel">
+                    <p className="flex items-center gap-2 text-sm font-semibold text-slate-800"><FaCalendarPlus className="text-teal-700" /> Experience</p>
+                    <p className="mt-2 text-sm muted-copy">{therapist.experience || 0} years</p>
                   </div>
-                  <div className="flex gap-2">
-                    <button className="flex items-center gap-1 bg-blue-600 text-white px-4 py-2 rounded-xl font-bold shadow hover:bg-blue-700 hover:scale-105 transition-all duration-200" onClick={() => openBookingModal(therapist)}><FaCalendarPlus /> Book</button>
-                    <a href={`mailto:${therapist.email}`} className="flex items-center gap-1 bg-green-600 text-white px-4 py-2 rounded-xl font-bold shadow hover:bg-green-700 hover:scale-105 transition-all duration-200"><FaEnvelope /> Contact</a>
+                  <div className="soft-panel">
+                    <p className="flex items-center gap-2 text-sm font-semibold text-slate-800"><FaStar className="text-orange-600" /> Rating</p>
+                    <p className="mt-2 text-sm muted-copy">{therapist.rating || 'N/A'} / 5</p>
                   </div>
                 </div>
+              </div>
+              <div className="mt-6 flex flex-col gap-3 sm:flex-row">
+                <button className="btn-primary flex-1" onClick={() => openBookingModal(therapist)}><FaCalendarPlus className="mr-2" /> Book session</button>
+                <a href={`mailto:${therapist.email}`} className="btn-secondary flex-1"><FaEnvelope className="mr-2" /> Contact</a>
               </div>
             </div>
           ))}
-        </div>
+        </section>
         {therapists.length === 0 && !loading && (
-          <div className="text-center py-8 animate-fade-in-up delay-400">
-            <p className="text-gray-600">No therapists found matching your criteria.</p>
+          <div className="card-panel text-center">
+            <p className="text-sm muted-copy">No therapists found matching your criteria.</p>
           </div>
         )}
       </div>
-      {/* Booking Modal */}
+
       {showModal && selectedTherapist && (
-        <div className="fixed inset-0 flex items-center justify-center bg-black bg-opacity-40 z-50 animate-fade-in-up delay-500">
-          <div className="bg-white/90 backdrop-blur-lg rounded-2xl shadow-2xl p-8 w-full max-w-md relative border border-blue-200 animate-fade-in-up delay-600">
-            <button className="absolute top-2 right-2 text-gray-500 hover:text-red-500 text-2xl" onClick={closeBookingModal}><FaTimes /></button>
-            <h2 className="text-2xl font-extrabold mb-2 text-blue-700 flex items-center gap-2"><FaCalendarPlus /> Book Appointment</h2>
-            <p className="mb-4 text-gray-700">with <span className="font-bold text-purple-700">{selectedTherapist.name}</span></p>
-            <form onSubmit={handleBookingSubmit} className="space-y-4">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/35 px-4">
+          <div className="glass-panel relative w-full max-w-2xl max-h-[90vh] overflow-y-auto p-6 sm:p-8">
+            <button className="absolute right-5 top-5 text-slate-500 transition hover:text-red-500" onClick={closeBookingModal}><FaTimes /></button>
+            <span className="eyebrow">Book appointment</span>
+            <h2 className="section-title mt-4 flex items-center gap-2"><FaCalendarPlus className="text-teal-700" /> Schedule with {selectedTherapist.name}</h2>
+            <p className="mt-2 text-sm muted-copy">Select an available time slot from the calendar below.</p>
+            
+            <form onSubmit={handleBookingSubmit} className="space-y-4 mt-6">
+              {/* Available Slots Section */}
               <div>
-                <label className="block text-sm font-medium mb-1">Date</label>
-                <input type="date" name="date" value={booking.date} onChange={handleBookingChange} required className="w-full border rounded-lg p-2 focus:outline-none focus:ring-2 focus:ring-blue-400" />
+                <label className="mb-3 block text-sm font-semibold text-slate-700">Time slots</label>
+                {slotsLoading ? (
+                  <div className="soft-panel text-sm muted-copy">Loading therapist slots...</div>
+                ) : slots.length === 0 ? (
+                  <div className="soft-panel text-sm muted-copy">No slots found. Please check back later.</div>
+                ) : (
+                  <div className="grid gap-2 max-h-48 overflow-y-auto">
+                    {slots.map((slot) => {
+                      const slotDate = new Date(slot.date);
+                      const dateStr = slotDate.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
+                      const timeStr = `${slot.startTime} - ${slot.endTime}`;
+                      const isSelected = selectedSlot?._id === slot._id;
+                      const isBooked = Boolean(slot.isBooked);
+                      
+                      return (
+                        <button
+                          key={slot._id}
+                          type="button"
+                          onClick={() => {
+                            if (!isBooked) setSelectedSlot(slot);
+                          }}
+                          disabled={isBooked}
+                          className={`p-3 rounded-[16px] border-2 transition text-left ${
+                            isBooked
+                              ? 'cursor-not-allowed border-slate-200 bg-slate-100 opacity-75'
+                              : isSelected
+                              ? 'border-teal-600 bg-teal-50'
+                              : 'border-slate-200 bg-white hover:border-teal-400 hover:bg-teal-50/50'
+                          }`}
+                        >
+                          <div className="flex items-center justify-between gap-3">
+                            <div>
+                              <div className="font-semibold text-slate-900">{dateStr}</div>
+                              <div className="text-sm text-slate-600">{timeStr}</div>
+                            </div>
+                            <span className={`shrink-0 rounded-full px-3 py-1 text-xs font-semibold ${isBooked ? 'bg-red-100 text-red-700' : 'bg-emerald-100 text-emerald-700'}`}>
+                              {isBooked ? 'Booked' : 'Available'}
+                            </span>
+                          </div>
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
               </div>
+
+              {selectedSlot && (
+                <div className="rounded-[16px] border border-emerald-200 bg-emerald-50 p-3">
+                  <p className="text-sm font-semibold text-emerald-900">
+                    ✓ Selected: {new Date(selectedSlot.date).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })} at {selectedSlot.startTime}
+                  </p>
+                </div>
+              )}
+
               <div>
-                <label className="block text-sm font-medium mb-1">Start Time</label>
-                <input type="time" name="startTime" value={booking.startTime} onChange={handleBookingChange} required className="w-full border rounded-lg p-2 focus:outline-none focus:ring-2 focus:ring-blue-400" />
-              </div>
-              <div>
-                <label className="block text-sm font-medium mb-1">Session Type</label>
-                <select name="sessionType" value={booking.sessionType} onChange={handleBookingChange} required className="w-full border rounded-lg p-2 focus:outline-none focus:ring-2 focus:ring-blue-400">
+                <label className="mb-2 block text-sm font-semibold text-slate-700">Session type</label>
+                <select name="sessionType" value={booking.sessionType} onChange={handleBookingChange} required className="input-field">
                   <option value="video">Video</option>
                   <option value="audio">Audio</option>
                   <option value="chat">Chat</option>
                 </select>
               </div>
               <div>
-                <label className="block text-sm font-medium mb-1">Notes (optional)</label>
-                <textarea name="notes" value={booking.notes} onChange={handleBookingChange} className="w-full border rounded-lg p-2 focus:outline-none focus:ring-2 focus:ring-blue-400" rows={2} />
+                <label className="mb-2 block text-sm font-semibold text-slate-700">Notes (optional)</label>
+                <textarea name="notes" value={booking.notes} onChange={handleBookingChange} className="input-field min-h-[110px] resize-none" rows={2} placeholder="Anything you'd like the therapist to know ahead of time?" />
               </div>
               {bookingStatus && (
-                <div className={bookingStatus.success ? 'text-green-600' : 'text-red-600'}>
-                  {bookingStatus.message}
+                <div className={bookingStatus.success ? 'rounded-[16px] border border-emerald-200 bg-emerald-50 p-3 text-sm font-semibold text-emerald-700' : 'text-sm font-semibold text-red-700'}>
+                  <div>{bookingStatus.message}</div>
+                  {bookingStatus.success && (
+                    <button type="button" onClick={() => navigate('/dashboard')} className="mt-3 btn-secondary">
+                      View dashboard
+                    </button>
+                  )}
                 </div>
               )}
               <div className="flex justify-end gap-2">
-                <button type="button" onClick={closeBookingModal} className="px-4 py-2 rounded-lg bg-gray-200 hover:bg-gray-300 font-bold">Cancel</button>
-                <button type="submit" className="px-4 py-2 rounded-lg bg-blue-600 text-white hover:bg-blue-700 font-bold">Book</button>
+                <button type="button" onClick={closeBookingModal} className="btn-secondary">Cancel</button>
+                <button type="submit" className="btn-primary">Confirm booking</button>
               </div>
             </form>
           </div>
         </div>
       )}
-      <style>{`
-        .animate-fade-in-up {
-          opacity: 0;
-          transform: translateY(40px);
-          animation: fadeInUp 1s forwards;
-        }
-        .animate-fade-in-up.delay-100 { animation-delay: 0.1s; }
-        .animate-fade-in-up.delay-200 { animation-delay: 0.2s; }
-        .animate-fade-in-up.delay-300 { animation-delay: 0.3s; }
-        .animate-fade-in-up.delay-400 { animation-delay: 0.4s; }
-        .animate-fade-in-up.delay-500 { animation-delay: 0.5s; }
-        .animate-fade-in-up.delay-600 { animation-delay: 0.6s; }
-        @keyframes fadeInUp {
-          to {
-            opacity: 1;
-            transform: none;
-          }
-        }
-      `}</style>
     </div>
   );
 };

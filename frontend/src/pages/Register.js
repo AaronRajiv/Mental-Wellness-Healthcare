@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
-import { FaUserPlus } from 'react-icons/fa';
+import { FaCalendarCheck, FaRobot, FaArrowRight } from 'react-icons/fa';
 
 const Register = () => {
   const navigate = useNavigate();
@@ -42,104 +42,150 @@ const Register = () => {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-blue-100 via-purple-100 to-pink-100 flex items-center justify-center py-12 px-4 sm:px-6 lg:px-8 animate-fade-in-up">
-      <div className="max-w-md w-full space-y-8">
-        <div className="flex flex-col items-center">
-          <FaUserPlus className="text-5xl text-blue-500 mb-2 animate-fade-in-up delay-100" />
-          <h2 className="mt-2 text-center text-3xl font-extrabold text-gray-900 animate-fade-in-up delay-200">
-            Create your account
-          </h2>
+    <div className="page-shell bg-[var(--bg)]">
+      <div className="page-container h-full flex items-center pt-16 sm:pt-24 lg:pt-32">
+        <div className="grid w-full grid-cols-1 gap-16 lg:grid-cols-2 lg:gap-8 items-center">
+          
+          {/* Left Column */}
+          <div className="flex flex-col fade-in">
+            <span className="eyebrow mb-6">Create Your Account</span>
+            <h1 className="section-title mb-6">
+              Join a calmer platform built around care.
+            </h1>
+            <p className="subtle-copy mb-12 text-lg max-w-lg">
+              Start with a personal account to browse therapists, book appointments, and keep your support tools in one place.
+            </p>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
+              <div className="soft-panel flex flex-col items-start fade-in fade-in-delay-1">
+                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#e6f4f1] text-[#2c8c7f] mb-4">
+                  <FaCalendarCheck className="h-4 w-4" />
+                </div>
+                <h3 className="font-bold text-slate-900 mb-2">Simple scheduling</h3>
+                <p className="text-sm subtle-copy leading-relaxed">
+                  Book therapy sessions without navigating a cluttered interface.
+                </p>
+              </div>
+
+              <div className="soft-panel flex flex-col items-start fade-in fade-in-delay-2">
+                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#fff0e6] text-[#e87a41] mb-4">
+                  <FaRobot className="h-4 w-4" />
+                </div>
+                <h3 className="font-bold text-slate-900 mb-2">Guided support</h3>
+                <p className="text-sm subtle-copy leading-relaxed">
+                  Stay connected to AI-assisted support between appointments.
+                </p>
+              </div>
+            </div>
+          </div>
+
+          {/* Right Column */}
+          <div className="relative fade-in fade-in-delay-3">
+            <div className="editorial-panel max-w-lg mx-auto w-full relative z-10 bg-[var(--paper)]">
+              <div className="mb-8">
+                <span className="eyebrow mb-4">Registration</span>
+                <h2 className="section-title text-[2.5rem] mb-2">Create your account</h2>
+                <p className="text-sm subtle-copy">
+                  A few details are all you need to get started.
+                </p>
+              </div>
+
+              {error && (
+                <div className="mb-6 rounded-[16px] bg-red-50 px-4 py-3 text-sm text-red-600 border border-red-100">
+                  {error}
+                </div>
+              )}
+
+              <form className="space-y-5" onSubmit={handleSubmit}>
+                <div>
+                  <label htmlFor="name" className="mb-2 block text-sm font-bold text-slate-700">
+                    Full name
+                  </label>
+                  <input
+                    id="name"
+                    name="name"
+                    type="text"
+                    autoComplete="name"
+                    required
+                    value={formData.name}
+                    onChange={handleChange}
+                    className="input-field"
+                    placeholder="Your full name"
+                  />
+                </div>
+
+                <div>
+                  <label htmlFor="email" className="mb-2 block text-sm font-bold text-slate-700">
+                    Email address
+                  </label>
+                  <input
+                    id="email"
+                    name="email"
+                    type="email"
+                    autoComplete="email"
+                    required
+                    value={formData.email}
+                    onChange={handleChange}
+                    className="input-field"
+                    placeholder="you@example.com"
+                  />
+                </div>
+
+                <div>
+                  <label htmlFor="password" className="mb-2 block text-sm font-bold text-slate-700">
+                    Password
+                  </label>
+                  <input
+                    id="password"
+                    name="password"
+                    type="password"
+                    autoComplete="new-password"
+                    required
+                    value={formData.password}
+                    onChange={handleChange}
+                    className="input-field"
+                    placeholder="Create a password"
+                  />
+                </div>
+
+                <div>
+                  <label htmlFor="confirmPassword" className="mb-2 block text-sm font-bold text-slate-700">
+                    Confirm password
+                  </label>
+                  <input
+                    id="confirmPassword"
+                    name="confirmPassword"
+                    type="password"
+                    autoComplete="new-password"
+                    required
+                    value={formData.confirmPassword}
+                    onChange={handleChange}
+                    className="input-field"
+                    placeholder="Confirm your password"
+                  />
+                </div>
+
+                <div className="pt-2">
+                  <button type="submit" className="btn-primary w-full group">
+                    Create account <FaArrowRight className="ml-2 transition-transform group-hover:translate-x-1" />
+                  </button>
+                </div>
+              </form>
+
+              <div className="mt-8 pt-6 dash-divider">
+                <p className="text-sm text-center text-slate-500">
+                  Already have an account?{' '}
+                  <Link to="/login" className="font-bold text-[var(--forest)] hover:text-[var(--forest-deep)]">
+                    Sign in here
+                  </Link>
+                </p>
+              </div>
+            </div>
+          </div>
         </div>
-        <form className="mt-8 space-y-6 bg-white/80 backdrop-blur-lg p-8 rounded-2xl shadow-2xl border border-blue-100 animate-fade-in-up delay-300" onSubmit={handleSubmit}>
-          {error && (
-            <div className="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded relative animate-fade-in-up delay-400" role="alert">
-              <span className="block sm:inline">{error}</span>
-            </div>
-          )}
-          <div className="rounded-md shadow-sm space-y-4">
-            <div>
-              <label htmlFor="name" className="block text-sm font-medium text-gray-700">Full Name</label>
-              <input
-                id="name"
-                name="name"
-                type="text"
-                required
-                className="appearance-none block w-full px-4 py-3 border border-gray-300 rounded-lg shadow-sm placeholder-gray-400 text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-400 focus:border-blue-400 transition-all"
-                placeholder="Full Name"
-                value={formData.name}
-                onChange={handleChange}
-              />
-            </div>
-            <div>
-              <label htmlFor="email" className="block text-sm font-medium text-gray-700">Email address</label>
-              <input
-                id="email"
-                name="email"
-                type="email"
-                required
-                className="appearance-none block w-full px-4 py-3 border border-gray-300 rounded-lg shadow-sm placeholder-gray-400 text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-400 focus:border-blue-400 transition-all"
-                placeholder="Email address"
-                value={formData.email}
-                onChange={handleChange}
-              />
-            </div>
-            <div>
-              <label htmlFor="password" className="block text-sm font-medium text-gray-700">Password</label>
-              <input
-                id="password"
-                name="password"
-                type="password"
-                required
-                className="appearance-none block w-full px-4 py-3 border border-gray-300 rounded-lg shadow-sm placeholder-gray-400 text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-400 focus:border-blue-400 transition-all"
-                placeholder="Password"
-                value={formData.password}
-                onChange={handleChange}
-              />
-            </div>
-            <div>
-              <label htmlFor="confirmPassword" className="block text-sm font-medium text-gray-700">Confirm Password</label>
-              <input
-                id="confirmPassword"
-                name="confirmPassword"
-                type="password"
-                required
-                className="appearance-none block w-full px-4 py-3 border border-gray-300 rounded-lg shadow-sm placeholder-gray-400 text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-400 focus:border-blue-400 transition-all"
-                placeholder="Confirm Password"
-                value={formData.confirmPassword}
-                onChange={handleChange}
-              />
-            </div>
-          </div>
-          <div>
-            <button
-              type="submit"
-              className="group relative w-full flex justify-center items-center gap-2 py-3 px-4 border border-transparent text-base font-bold rounded-lg text-white bg-gradient-to-r from-blue-500 via-indigo-500 to-purple-500 hover:from-blue-600 hover:to-purple-600 shadow-md focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-400 transition-all duration-200 animate-fade-in-up delay-500"
-            >
-              <FaUserPlus className="inline-block mr-2" /> Register
-            </button>
-          </div>
-        </form>
-        <style>{`
-          .animate-fade-in-up {
-            opacity: 0;
-            transform: translateY(40px);
-            animation: fadeInUp 1s forwards;
-          }
-          .animate-fade-in-up.delay-100 { animation-delay: 0.1s; }
-          .animate-fade-in-up.delay-200 { animation-delay: 0.2s; }
-          .animate-fade-in-up.delay-300 { animation-delay: 0.3s; }
-          .animate-fade-in-up.delay-400 { animation-delay: 0.4s; }
-          .animate-fade-in-up.delay-500 { animation-delay: 0.5s; }
-          @keyframes fadeInUp {
-            to {
-              opacity: 1;
-              transform: none;
-            }
-          }
-        `}</style>
       </div>
     </div>
   );
 };
 
-export default Register; 
+export default Register;

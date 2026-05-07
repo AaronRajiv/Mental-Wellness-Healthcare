@@ -1,54 +1,36 @@
 const express = require('express');
 const router = express.Router();
 const { auth } = require('../middleware/auth');
-const ChatMessage = require('../models/ChatMessage');
+const Message = require('../models/Message');
 
-// @route   POST /api/chat/send
-// @desc    Send a message between user and therapist
-// @access  Private
-router.post('/send', auth, async (req, res) => {
-  try {
-    const { receiverId, receiverRole, message } = req.body;
-    if (!receiverId || !receiverRole || !message) {
-      return res.status(400).json({ error: 'receiverId, receiverRole, and message are required' });
-    }
-    // Determine sender role
-    let senderRole = 'user';
-    if (req.user && req.user.role === 'therapist') senderRole = 'therapist';
-    const chatMessage = new ChatMessage({
-      sender: { id: req.user._id, role: senderRole },
-      receiver: { id: receiverId, role: receiverRole },
-      message
-    });
-    await chatMessage.save();
-    res.json({ success: true, chatMessage });
-  } catch (error) {
-    console.error(error);
-    res.status(500).json({ error: 'Server error' });
-  }
-});
-
-// @route   GET /api/chat/conversation
-// @desc    Get conversation between user and therapist
-// @access  Private
+// Get conversation between user and therapist
 router.get('/conversation', auth, async (req, res) => {
   try {
     const { userId, therapistId } = req.query;
+
     if (!userId || !therapistId) {
       return res.status(400).json({ error: 'userId and therapistId are required' });
     }
-    // Find all messages between the user and therapist (both directions)
-    const messages = await ChatMessage.find({
+
+    const messages = await Message.find({
       $or: [
-        { 'sender.id': userId, 'receiver.id': therapistId },
-        { 'sender.id': therapistId, 'receiver.id': userId }
+        { senderId: userId, receiverId: therapistId },
+        { senderId: therapistId, receiverId: userId }
       ]
     }).sort({ timestamp: 1 });
-    res.json(messages);
-  } catch (error) {
-    console.error(error);
-    res.status(500).json({ error: 'Server error' });
+
+    const formattedMessages = messages.map(msg => ({
+      sender: { id: msg.senderId.toString(), role: msg.senderRole },
+      receiver: { id: msg.receiverId.toString(), role: msg.receiverRole },
+      message: msg.message,
+      timestamp: msg.timestamp
+    }));
+
+    res.json(formattedMessages);
+  } catch (err) {
+    console.error('Fetch conversation error:', err);
+    res.status(500).json({ error: 'Unable to fetch conversation' });
   }
 });
 
-module.exports = router; 
+module.exports = router;

@@ -52,7 +52,7 @@ A full-stack MERN application for managing mental health appointments, providing
 
 3. Create a .env file with the following variables:
    ```
-   PORT=5000
+   PORT=5001
    MONGODB_URI=mongodb://localhost:27017/mental-wellness
    JWT_SECRET=your_jwt_secret_key_here
    NODE_ENV=development
@@ -77,7 +77,7 @@ A full-stack MERN application for managing mental health appointments, providing
 
 3. Create a .env file with the following variables:
    ```
-   REACT_APP_API_URL=http://localhost:5000/api
+   REACT_APP_API_URL=http://localhost:5001/api
    ```
 
 4. Start the frontend development server:
@@ -88,13 +88,13 @@ A full-stack MERN application for managing mental health appointments, providing
 ## Environment Variables
 
 ### Backend (.env)
-- `PORT`: The port number for the backend server (default: 5000)
+- `PORT`: The port number for the backend server (default: 5001)
 - `MONGODB_URI`: MongoDB connection string
 - `JWT_SECRET`: Secret key for JWT token generation
 - `NODE_ENV`: Environment mode (development/production)
 
 ### Frontend (.env)
-- `REACT_APP_API_URL`: Backend API URL (default: http://localhost:5000/api)
+- `REACT_APP_API_URL`: Backend API URL (default: http://localhost:5001/api)
 
 ## API Endpoints
 

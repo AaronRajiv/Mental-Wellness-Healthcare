@@ -3,7 +3,7 @@ const { NlpManager } = require('node-nlp');
 class Chatbot {
   constructor() {
     this.manager = new NlpManager({ languages: ['en'], forceNER: true });
-    this._train();
+    this.ready = this._train();
   }
 
   async _train() {
@@ -63,6 +63,8 @@ class Chatbot {
   }
 
   async processMessage(message) {
+    await this.ready;
+
     const urgentKeywords = ['suicide', 'kill', 'die', 'end it all', 'no reason to live'];
     const lowerMessage = message.toLowerCase();
     const requiresEscalation = urgentKeywords.some(keyword => lowerMessage.includes(keyword));

@@ -18,6 +18,7 @@ const ChatBox = ({ currentUser, chatPartner, token }) => {
   const [error, setError] = useState('');
   const socketRef = useRef(null);
   const messagesEndRef = useRef(null);
+  const inputRef = useRef(null);
 
   // Helper function to get consistent ID
   const getUserId = (user) => user.id || user._id;
@@ -88,6 +89,10 @@ const ChatBox = ({ currentUser, chatPartner, token }) => {
       message: input
     });
     setInput('');
+    // Keep focus on input for continuous typing
+    setTimeout(() => {
+      inputRef.current?.focus();
+    }, 0);
   };
 
   if (!chatPartner) {
@@ -105,45 +110,51 @@ const ChatBox = ({ currentUser, chatPartner, token }) => {
   );
 
   return (
-    <div className="flex flex-col h-96 border rounded-2xl shadow bg-white overflow-hidden">
-      {/* Header */}
-      <div className="flex items-center gap-3 px-5 py-3 border-b bg-gradient-to-r from-blue-100 to-purple-100">
+    <div className="overflow-hidden rounded-[28px] border border-slate-200 bg-white/85 shadow-[0_14px_40px_rgba(15,23,42,0.08)]">
+      <div className="flex items-center gap-3 border-b border-slate-200 bg-[linear-gradient(135deg,rgba(31,111,120,0.08),rgba(216,140,106,0.12))] px-5 py-4">
         {avatar}
-        <div className="font-semibold text-lg text-blue-900">{chatPartner.name}</div>
+        <div>
+          <div className="text-lg font-semibold text-slate-900">{chatPartner.name}</div>
+          <div className="text-xs uppercase tracking-[0.18em] text-slate-400">{chatPartner.role}</div>
+        </div>
       </div>
-      {/* Messages */}
-      <div className="flex-1 overflow-y-auto px-4 py-3 space-y-2 bg-gradient-to-br from-blue-50 to-purple-50">
+
+      <div className="h-96 overflow-y-auto bg-[linear-gradient(180deg,#f9fbfb_0%,#f5f7f6_100%)] px-4 py-4">
         {loading ? (
-          <div>Loading messages...</div>
+          <div className="soft-panel text-sm muted-copy">Loading messages...</div>
         ) : (
           messages.length === 0 ? (
-            <div className="text-gray-400">No messages yet.</div>
+            <div className="soft-panel text-sm muted-copy">No messages yet.</div>
           ) : (
-            messages.map((msg, idx) => {
+            <div className="space-y-3">
+            {messages.map((msg, idx) => {
               const isMe = msg.sender.id === getUserId(currentUser);
               return (
                 <div key={idx} className={`flex ${isMe ? 'justify-end' : 'justify-start'}`}>
                   <div
-                    className={`rounded-2xl px-4 py-2 max-w-xs shadow text-sm ${isMe ? 'bg-gradient-to-r from-blue-400 to-blue-300 text-white' : 'bg-white border text-gray-800'}`}
-                    style={{ borderRadius: '18px 18px 4px 18px' }}
+                    className={`max-w-xs rounded-[22px] px-4 py-3 text-sm leading-6 shadow-sm ${
+                      isMe ? 'bg-slate-900 text-white' : 'border border-slate-200 bg-white text-slate-800'
+                    }`}
                   >
                     {msg.message}
-                    <div className="text-[10px] text-right text-gray-400 mt-1">
+                    <div className={`mt-2 text-right text-[10px] ${isMe ? 'text-slate-300' : 'text-slate-400'}`}>
                       {new Date(msg.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
                     </div>
                   </div>
                 </div>
               );
-            })
+            })}
+            </div>
           )
         )}
         <div ref={messagesEndRef} />
       </div>
-      {/* Input */}
-      <form onSubmit={handleSend} className="flex items-center border-t px-3 py-2 bg-white">
+
+      <form onSubmit={handleSend} className="flex items-center gap-2 border-t border-slate-200 bg-white px-3 py-3">
         <input
+          ref={inputRef}
           type="text"
-          className="flex-1 border rounded-full px-4 py-2 mr-2 focus:outline-none focus:ring-2 focus:ring-blue-300"
+          className="input-field flex-1"
           placeholder="Type your message..."
           value={input}
           onChange={e => setInput(e.target.value)}
@@ -151,13 +162,14 @@ const ChatBox = ({ currentUser, chatPartner, token }) => {
         />
         <button
           type="submit"
-          className="bg-gradient-to-r from-blue-500 to-purple-500 text-white px-5 py-2 rounded-full font-semibold shadow hover:scale-105 transition"
+          className="btn-primary"
           disabled={loading || !input.trim()}
         >
           Send
         </button>
       </form>
-      {error && <div className="text-red-500 text-xs p-2">{error}</div>}
+
+      {error && <div className="px-4 pb-3 text-xs font-semibold text-red-600">{error}</div>}
     </div>
   );
 };

@@ -10,27 +10,30 @@ const auth = async function(req, res, next) {
     }
     
     const decoded = jwt.verify(token, process.env.JWT_SECRET || 'your-secret-key');
-    
+
     // Check if token has required fields
     if (!decoded.userId || !decoded.role) {
       return res.status(401).json({ message: 'Invalid token structure' });
     }
 
     let user = null;
-    
-    if (decoded.role === 'therapist') {
-      user = await Therapist.findById(decoded.userId);
-      if (!user) {
-        return res.status(401).json({ message: 'Therapist not found' });
-      }
-      req.user = user; // Use req.user for consistency
-      req.user.role = 'therapist'; // Ensure role is set
-    } else if (decoded.role === 'user' || decoded.role === 'admin') {
+
+    if (decoded.role === 'user' || decoded.role === 'admin') {
       user = await User.findById(decoded.userId);
       if (!user) {
         return res.status(401).json({ message: 'User not found' });
       }
       req.user = user;
+    } else if (decoded.role === 'therapist') {
+      user = await Therapist.findById(decoded.userId);
+      if (!user) {
+        return res.status(401).json({ message: 'Therapist not found' });
+      }
+      req.user = {
+        ...user.toObject(),
+        _id: user._id,
+        role: 'therapist'
+      };
     } else {
       return res.status(401).json({ message: 'Invalid user role' });
     }
