@@ -1,42 +1,34 @@
 import React, { useState, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
 import axios from 'axios';
 import ChatBox from '../components/ChatBox';
 import config from '../config/config';
 import { FaArrowRight, FaCalendarCheck, FaUserMd } from 'react-icons/fa';
 
 const TherapistPanel = () => {
-  const [step, setStep] = useState('login');
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
-  const [therapist, setTherapist] = useState(null);
+  const navigate = useNavigate();
+  const [therapist, setTherapist] = useState(() => {
+    try { return JSON.parse(localStorage.getItem('therapistData')) || null; }
+    catch { return null; }
+  });
   const [token, setToken] = useState(localStorage.getItem('therapistToken') || '');
   const [error, setError] = useState('');
   const [profile, setProfile] = useState(null);
   const [appointments, setAppointments] = useState([]);
+  const [escalations, setEscalations] = useState([]);
   const [loading, setLoading] = useState(false);
   const [success, setSuccess] = useState('');
   const [chatLogs, setChatLogs] = useState([]);
   const [expandedChats, setExpandedChats] = useState([]);
   const [selectedUser, setSelectedUser] = useState(null);
 
-  // Login handler
-  const handleLogin = async (e) => {
-    e.preventDefault();
-    setError('');
-    setLoading(true);
-    try {
-      const res = await axios.post(`${config.API_URL}/therapists/login`, { email, password });
-      setToken(res.data.token);
-      localStorage.setItem('therapistToken', res.data.token);
-      setTherapist(res.data.user);
-      setStep('dashboard');
-      setLoading(false);
-    } catch (err) {
-      console.error('Therapist login error:', err);
-      setError(err.response?.data?.error || 'Login failed');
-      setLoading(false);
+  useEffect(() => {
+    if (!token || !therapist) {
+      navigate('/login');
     }
-  };
+  }, [token, therapist, navigate]);
+
+
 
   // Fetch profile and appointments after login
   useEffect(() => {
@@ -59,6 +51,12 @@ const TherapistPanel = () => {
         console.log('Found appointments:', appRes.data.length);
         console.log('Appointments data:', appRes.data);
         setAppointments(appRes.data);
+
+        // Fetch pending escalations
+        const escRes = await axios.get(`${config.API_URL}/escalations`, {
+          headers: { Authorization: `Bearer ${token}` }
+        });
+        setEscalations(escRes.data);
       } catch (err) {
         console.error('Error fetching profile/appointments:', err);
         setError('Failed to fetch profile or appointments');
@@ -67,15 +65,15 @@ const TherapistPanel = () => {
       }
     };
     
-    if (step === 'dashboard' && therapist) {
+    if (therapist) {
       fetchProfileAndAppointments();
     }
-  }, [step, therapist, token]);
+  }, [therapist, token]);
 
   // Fetch chat logs
   useEffect(() => {
     const fetchChatLogs = async () => {
-      if (!token || step !== 'dashboard') return;
+      if (!token) return;
       try {
         console.log('Fetching chat logs...');
         const res = await axios.get(`${config.API_URL}/chatbot/logs`, {
@@ -89,10 +87,10 @@ const TherapistPanel = () => {
       }
     };
     
-    if (step === 'dashboard' && therapist) {
+    if (therapist) {
       fetchChatLogs();
     }
-  }, [step, therapist, token]);
+  }, [therapist, token]);
 
   // Profile update handler
   const handleProfileChange = (e) => {
@@ -147,13 +145,33 @@ const TherapistPanel = () => {
     }
   };
 
+  // Claim Escalation
+  const handleClaimEscalation = async (id) => {
+    try {
+      await axios.post(`${config.API_URL}/escalations/${id}/claim`, {}, {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+      // Re-fetch escalations and appointments
+      const therapistId = therapist.id || therapist._id;
+      const escRes = await axios.get(`${config.API_URL}/escalations`, { headers: { Authorization: `Bearer ${token}` } });
+      setEscalations(escRes.data);
+      const updatedAppointments = await fetchAppointments(therapistId, token);
+      setAppointments(updatedAppointments);
+      setSuccess('Escalation claimed. You can now chat with the user.');
+    } catch (err) {
+      console.error('Claim error:', err);
+      setError('Failed to claim escalation');
+    }
+  };
+
   // Logout
   const handleLogout = () => {
     setToken('');
     setTherapist(null);
     setProfile(null);
-    setStep('login');
     localStorage.removeItem('therapistToken');
+    localStorage.removeItem('therapistData');
+    navigate('/login');
   };
 
   const toggleExpand = (id) => {
@@ -162,59 +180,6 @@ const TherapistPanel = () => {
     );
   };
 
-  if (step === 'login') {
-    return (
-      <div className="page-shell">
-        <div className="page-container">
-          <div className="mx-auto grid max-w-5xl gap-8 lg:grid-cols-[0.95fr_1.05fr] lg:items-center">
-            <section className="fade-in space-y-5">
-              <span className="eyebrow">Therapist access</span>
-              <h1 className="hero-title text-4xl sm:text-5xl">A calmer workspace for session care.</h1>
-              <p className="text-base leading-7 muted-copy">
-                Sign in to manage your profile, review appointment requests, and continue conversations with confirmed clients.
-              </p>
-              <div className="soft-panel">
-                <div className="mb-3 inline-flex rounded-2xl bg-slate-100 p-3 text-slate-700">
-                  <FaCalendarCheck />
-                </div>
-                <div className="text-lg font-semibold text-slate-900">Care team entry</div>
-                <p className="mt-2 text-sm leading-6 muted-copy">This area is reserved for therapists coordinating appointments and follow-up support.</p>
-              </div>
-            </section>
-
-            <form onSubmit={handleLogin} className="glass-panel fade-in fade-in-delay-2 w-full max-w-lg justify-self-center p-8">
-              <div className="mb-6">
-                <span className="eyebrow">Secure access</span>
-                <div className="mt-4 flex items-center gap-3">
-                  <div className="flex h-14 w-14 items-center justify-center rounded-[22px] bg-[linear-gradient(145deg,#1f6f78_0%,#153243_100%)] text-xl text-white">
-                    <FaUserMd />
-                  </div>
-                  <div>
-                    <h2 className="text-2xl font-semibold text-slate-900">Therapist login</h2>
-                    <p className="text-sm muted-copy">Use your therapist credentials to continue.</p>
-                  </div>
-                </div>
-              </div>
-              {error && <div className="mb-4 rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-semibold text-red-700">{error}</div>}
-              <div className="space-y-4">
-                <div>
-                  <label className="mb-2 block text-sm font-semibold text-slate-700">Email</label>
-                  <input type="email" value={email} onChange={e => setEmail(e.target.value)} className="input-field" required />
-                </div>
-                <div>
-                  <label className="mb-2 block text-sm font-semibold text-slate-700">Password</label>
-                  <input type="password" value={password} onChange={e => setPassword(e.target.value)} className="input-field" required />
-                </div>
-              </div>
-              <button type="submit" className="btn-primary mt-6 w-full" disabled={loading}>
-                {loading ? 'Logging in...' : 'Enter therapist area'} <FaArrowRight className="ml-2" />
-              </button>
-            </form>
-          </div>
-        </div>
-      </div>
-    );
-  }
 
   if (loading) {
     return <div className="min-h-screen flex items-center justify-center">Loading...</div>;
@@ -234,6 +199,28 @@ const TherapistPanel = () => {
         </div>
         
         <div className="grid lg:grid-cols-2 gap-8">
+          {/* Urgent Escalations */}
+          {escalations.length > 0 && (
+            <div className="editorial-panel border-l-4 border-l-[#b4493e] lg:col-span-2">
+              <span className="eyebrow text-[#b4493e] mb-4">Urgent Attention Needed</span>
+              <h2 className="text-2xl font-bold font-['Instrument_Serif'] text-[var(--ink)] mb-6">User Escalations</h2>
+              <ul className="space-y-4">
+                {escalations.map(esc => (
+                  <li key={esc._id} className="soft-panel flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 bg-[#b4493e]/5 border border-[#b4493e]/20">
+                    <div>
+                      <div className="font-bold text-slate-900">{esc.userId?.name || 'User'} <span className="text-sm font-normal subtle-copy">({esc.userId?.email})</span></div>
+                      <div className="text-sm text-slate-700 italic mt-1">" {esc.triggerMessage} "</div>
+                      <div className="text-xs subtle-copy mt-2">{new Date(esc.createdAt).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' })}</div>
+                    </div>
+                    <button onClick={() => handleClaimEscalation(esc._id)} className="btn-primary shrink-0 bg-[#b4493e] hover:bg-[#963c32] shadow-none">
+                      Contact User Now
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+
           {/* Profile Management */}
           <div className="editorial-panel">
             <span className="eyebrow mb-4">Your Information</span>

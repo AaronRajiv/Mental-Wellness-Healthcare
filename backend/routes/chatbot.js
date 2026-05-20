@@ -2,6 +2,7 @@ const express = require('express');
 const router = express.Router();
 const { auth, checkRole } = require('../middleware/auth');
 const ChatLog = require('../models/ChatLog');
+const Escalation = require('../models/Escalation');
 const Chatbot = require('../../chatbot-v2/ChatbotV2');
 
 const chatbot = new Chatbot();
@@ -36,6 +37,14 @@ router.post('/message', auth, async (req, res) => {
 
     await ChatLog.create({ userId: req.user._id, message, sender: 'user' });
     await ChatLog.create({ userId: req.user._id, message: result.response, sender: 'bot' });
+
+    if (result.requiresEscalation) {
+      await Escalation.create({
+        userId: req.user._id,
+        triggerMessage: message,
+        status: 'pending'
+      });
+    }
 
     res.json({
       reply: result.response,

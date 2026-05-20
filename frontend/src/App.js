@@ -11,7 +11,7 @@ import Chatbot from './pages/Chatbot';
 import AdminDashboard from './pages/AdminDashboard';
 import TherapistPanel from './pages/TherapistPanel';
 import Profile from './pages/Profile';
-import AdminLogin from './pages/AdminLogin';
+
 import AdminPanel from './pages/AdminPanel';
 
 function App() {
@@ -64,7 +64,7 @@ function App() {
               </PrivateRoute>
             }
           />
-          <Route path="/superadmin-login" element={<AdminLogin />} />
+
           <Route path="/admin-panel" element={<AdminPanel />} />
         </Routes>
       </div>

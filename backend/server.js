@@ -44,6 +44,7 @@ app.use('/api/therapists', require('./routes/therapists'));
 app.use('/api/appointments', require('./routes/appointments'));
 app.use('/api/chatbot', require('./routes/chatbot'));
 app.use('/api/chat', require('./routes/chat'));
+app.use('/api/escalations', require('./routes/escalations'));
 console.log('Routes loaded');
 
 // Error handling middleware
