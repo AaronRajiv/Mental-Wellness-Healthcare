@@ -4,6 +4,15 @@ import config from '../config/config';
 
 const AuthContext = createContext(null);
 
+const getAuthError = (error, fallback) => {
+  const data = error.response?.data;
+  if (data?.errors?.length) {
+    return data.errors.map((item) => item.msg).join(', ');
+  }
+
+  return data?.error || data?.message || fallback;
+};
+
 export const AuthProvider = ({ children }) => {
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -37,7 +46,7 @@ export const AuthProvider = ({ children }) => {
   const login = async (email, password) => {
     try {
       const response = await axios.post(`${config.API_URL}/auth/login`, {
-        email,
+        email: email.trim().toLowerCase(),
         password
       });
       const { token, user } = response.data;
@@ -47,14 +56,18 @@ export const AuthProvider = ({ children }) => {
     } catch (error) {
       return {
         success: false,
-        error: error.response?.data?.error || error.response?.data?.message || 'Login failed'
+        error: getAuthError(error, 'Login failed')
       };
     }
   };
 
   const register = async (userData) => {
     try {
-      const response = await axios.post(`${config.API_URL}/auth/register`, userData);
+      const response = await axios.post(`${config.API_URL}/auth/register`, {
+        ...userData,
+        name: userData.name.trim(),
+        email: userData.email.trim().toLowerCase()
+      });
       const { token, user } = response.data;
       localStorage.setItem('token', token);
       setUser(user);
@@ -62,7 +75,7 @@ export const AuthProvider = ({ children }) => {
     } catch (error) {
       return {
         success: false,
-        error: error.response?.data?.error || error.response?.data?.message || 'Registration failed'
+        error: getAuthError(error, 'Registration failed')
       };
     }
   };

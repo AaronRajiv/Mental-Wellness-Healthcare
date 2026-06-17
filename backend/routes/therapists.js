@@ -12,7 +12,7 @@ router.post('/login', async (req, res) => {
       return res.status(400).json({ error: 'Email and password are required' });
     }
 
-    const therapist = await Therapist.findOne({ email: email.toLowerCase() });
+    const therapist = await Therapist.findOne({ email: email.trim().toLowerCase() });
     if (!therapist) {
       return res.status(401).json({ error: 'Invalid credentials' });
     }

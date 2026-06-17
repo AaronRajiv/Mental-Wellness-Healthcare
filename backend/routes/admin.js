@@ -13,7 +13,7 @@ router.post('/login', async (req, res) => {
   }
 
   try {
-    const user = await User.findOne({ email: email.toLowerCase(), role: 'admin' });
+    const user = await User.findOne({ email: email.trim().toLowerCase(), role: 'admin' });
     if (!user) {
       return res.status(401).json({ message: 'Invalid credentials' });
     }

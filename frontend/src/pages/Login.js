@@ -28,19 +28,20 @@ const Login = () => {
           setError(result.error);
         }
       } else if (role === 'therapist') {
-        const res = await axios.post(`${config.API_URL}/therapists/login`, { email, password });
+        const res = await axios.post(`${config.API_URL}/therapists/login`, { email: email.trim().toLowerCase(), password });
         localStorage.setItem('therapistToken', res.data.token);
         localStorage.setItem('therapistData', JSON.stringify(res.data.user));
         navigate('/therapist');
       } else if (role === 'admin') {
-        const res = await axios.post(`${config.API_URL}/admin/login`, { email, password });
+        const res = await axios.post(`${config.API_URL}/admin/login`, { email: email.trim().toLowerCase(), password });
         localStorage.setItem('adminToken', res.data.token);
         localStorage.setItem('adminData', JSON.stringify(res.data.user));
         navigate('/admin-panel');
       }
     } catch (err) {
       console.error(`${role} login error:`, err);
-      setError(err.response?.data?.error || err.response?.data?.message || 'Invalid credentials');
+      const validationErrors = err.response?.data?.errors?.map((item) => item.msg).join(', ');
+      setError(validationErrors || err.response?.data?.error || err.response?.data?.message || 'Invalid credentials');
     } finally {
       setLoading(false);
     }
