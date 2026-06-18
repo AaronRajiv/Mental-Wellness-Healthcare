@@ -2,6 +2,11 @@ const express = require('express');
 const router = express.Router();
 const { auth, checkRole } = require('../middleware/auth');
 const ChatLog = require('../models/ChatLog');
+const Escalation = require('../models/Escalation');
+const Chatbot = require('../../chatbot-v2/ChatbotV2');
+
+const chatbot = new Chatbot();
+const sessionStore = new Map();
 
 // Chatbot history
 router.get('/history', auth, async (req, res) => {
@@ -21,15 +26,35 @@ router.post('/message', auth, async (req, res) => {
     return res.status(400).json({ error: 'Message is required' });
   }
 
-  const reply = 'This is a placeholder response. AI chatbot not connected in this phase.';
-
   try {
+    const sessionKey = String(req.user._id);
+    const previousSession = sessionStore.get(sessionKey) || {};
+    const result = await chatbot.processMessage(message, previousSession);
+
+    if (result.session) {
+      sessionStore.set(sessionKey, result.session);
+    }
+
     await ChatLog.create({ userId: req.user._id, message, sender: 'user' });
-    await ChatLog.create({ userId: req.user._id, message: reply, sender: 'bot' });
-    res.json({ reply });
+    await ChatLog.create({ userId: req.user._id, message: result.response, sender: 'bot' });
+
+    if (result.requiresEscalation) {
+      await Escalation.create({
+        userId: req.user._id,
+        triggerMessage: message,
+        status: 'pending'
+      });
+    }
+
+    res.json({
+      reply: result.response,
+      response: result.response,
+      intent: result.intent,
+      requiresEscalation: result.requiresEscalation
+    });
   } catch (err) {
     console.error('Chatbot post error:', err);
-    res.status(500).json({ error: 'Unable to store message' });
+    res.status(500).json({ error: 'Unable to process chatbot message' });
   }
 });
 
